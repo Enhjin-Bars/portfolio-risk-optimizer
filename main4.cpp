@@ -1,14 +1,14 @@
-#include <array>
-#include <chrono>
-#include <cmath>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-#include <limits>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <vector>
+#include <array> // strict box
+#include <chrono> // to know how many microsecond it takes
+#include <cmath> // math things
+#include <fstream> //open a file
+#include <iomanip> //A printer that makes the printed numbers look nice and neat.
+#include <iostream> // std::cout and std::cerr(error)
+#include <limits> // (infinity)
+#include <sstream> //scissors
+#include <stdexcept> //(throw) not to stop code because of error
+#include <string> //a container for storing words and letters.
+#include <vector> //flexible list that expands 
 
 struct StockRecord {
     std::string date;
@@ -26,24 +26,24 @@ enum class Regime {
     Bull = 2
 };
 
-using CountMatrix = std::array<std::array<std::size_t, 3>, 3>;
+using CountMatrix = std::array<std::array<std::size_t, 3>, 3>; //matrix 3*3
 using ProbabilityMatrix = std::array<std::array<double, 3>, 3>;
 
-struct TransitionModel {
+struct TransitionModel { //container
     CountMatrix counts{};
     ProbabilityMatrix probabilities{};
     std::array<std::size_t, 3> next_state_counts{};
     int fallback_state = -1;
 };
 
-const char* regime_name(Regime regime) {
+const char* regime_name(Regime regime) { //Character pointer
     switch (regime) {
         case Regime::Bear:    return "Bear";
         case Regime::Neutral: return "Neutral";
         case Regime::Bull:    return "Bull";
         default:              return "Unavailable";
     }
-}
+} //turning 
 
 int state_index(Regime regime) {
     switch (regime) {
@@ -52,7 +52,7 @@ int state_index(Regime regime) {
         case Regime::Bull:    return 2;
         default:              return -1;
     }
-}
+} //turning
 
 std::vector<std::string> split_csv_line(const std::string& line) {
     // Suitable for this downloaded CSV, which has no quoted fields with commas.
@@ -65,13 +65,13 @@ std::vector<std::string> split_csv_line(const std::string& line) {
     }
 
     return fields;
-}
+} //using string and scissors to 6 fields
 
 std::vector<StockRecord> load_csv(const std::string& path) {
     std::ifstream file(path);
-    if (!file) {
+    if (!file) { // if ! not open file
         throw std::runtime_error("Could not open file: " + path);
-    }
+    }//opening the file
 
     std::string line;
     if (!std::getline(file, line)) {
@@ -82,21 +82,21 @@ std::vector<StockRecord> load_csv(const std::string& path) {
     std::size_t line_number = 1;
 
     while (std::getline(file, line)) {
-        ++line_number;
+        ++line_number; //reading the file line by line
 
         const auto fields = split_csv_line(line);
         if (fields.size() < 6) {
             continue;
-        }
+        } //If a row is encountered with an empty row or a missing column, it will be skipped.
 
         try {
             StockRecord row;
             row.date = fields[0];
-            row.open = std::stod(fields[1]);
+            row.open = std::stod(fields[1]); // String to Double
             row.high = std::stod(fields[2]);
             row.low = std::stod(fields[3]);
             row.close = std::stod(fields[4]);
-            row.volume = std::stoll(fields[5]);
+            row.volume = std::stoll(fields[5]); // String to Long Long
 
             if (!std::isfinite(row.close) || row.close <= 0.0) {
                 throw std::runtime_error("Close must be finite and positive.");
@@ -107,7 +107,7 @@ std::vector<StockRecord> load_csv(const std::string& path) {
             throw std::runtime_error(
                 "Invalid CSV data on line " + std::to_string(line_number) +
                 ": " + error.what()
-            );
+            ); //catching the error
         }
     }
 
@@ -117,11 +117,11 @@ std::vector<StockRecord> load_csv(const std::string& path) {
 
     return data;
 }
-
+//This function is intended to verify that the correct data was read from the CSV file.
 void report_close_diagnostics(const std::vector<StockRecord>& data) {
     double minimum = std::numeric_limits<double>::infinity();
     double maximum = -std::numeric_limits<double>::infinity();
-    long double sum = 0.0L;
+    long double sum = 0.0L; //to prevent loss of accuracy
     std::size_t maximum_index = 0;
 
     for (std::size_t i = 0; i < data.size(); ++i) {
@@ -137,7 +137,7 @@ void report_close_diagnostics(const std::vector<StockRecord>& data) {
     }
 
     std::cout << "\n=== DATA DIAGNOSTICS ===\n"
-              << std::scientific << std::setprecision(8)
+              << std::scientific << std::setprecision(8) //to print like this 1.50000000e+02
               << "Rows: " << data.size() << '\n'
               << "Date range: " << data.front().date
               << " to " << data.back().date << '\n'
@@ -147,7 +147,7 @@ void report_close_diagnostics(const std::vector<StockRecord>& data) {
               << "Mean close: " << sum / data.size() << '\n'
               << "========================\n";
 }
-
+//adding the sum
 double sum_close_prices(const std::vector<StockRecord>& data) {
     double sum = 0.0;
     for (const auto& row : data) {
@@ -155,7 +155,7 @@ double sum_close_prices(const std::vector<StockRecord>& data) {
     }
     return sum;
 }
-
+//Calculate how much today's price has increased or decreased from yesterday's price.
 std::vector<double> compute_daily_returns(
     const std::vector<StockRecord>& data
 ) {
@@ -164,7 +164,7 @@ std::vector<double> compute_daily_returns(
         return returns;
     }
 
-    returns.reserve(data.size() - 1);
+    returns.reserve(data.size() - 1); //By pre-reserving memory using reserve() for speed
 
     for (std::size_t i = 1; i < data.size(); ++i) {
         const double previous = data[i - 1].close;
@@ -175,7 +175,7 @@ std::vector<double> compute_daily_returns(
     return returns;
 }
 
-std::vector<double> moving_average(
+std::vector<double> moving_average(  //Sliding Window for standart 5 days
     const std::vector<StockRecord>& data,
     std::size_t window
 ) {
@@ -185,6 +185,7 @@ std::vector<double> moving_average(
 
     std::vector<double> averages;
     averages.reserve(data.size());
+
 
     double rolling_sum = 0.0;
 
@@ -199,32 +200,107 @@ std::vector<double> moving_average(
         averages.push_back(rolling_sum / count);
     }
 
-    return averages;
+    return averages; //'i' will be only one number and it will devide by that number
 }
 
-std::vector<Regime> compute_threshold_regimes(
+double log_daily_return(const std::vector<StockRecord>& data, std::size_t i) {
+    if (i == 0 ||
+        data[i - 1].close <= 0.0 ||
+        data[i].close <= 0.0) {
+        return 0.0;
+    }
+
+    return std::log(data[i].close / data[i - 1].close);
+}
+
+
+double rolling_daily_volatility(
+    const std::vector<StockRecord>& data,
+    std::size_t i,
+    std::size_t window
+) {
+    if (window < 2 || i + 1 < window) {
+    return std::numeric_limits<double>::quiet_NaN();
+    }
+
+    std::vector<double> log_returns;
+    log_returns.reserve(window);
+
+    for (std::size_t j = i - window + 1; j <= i; ++j) {
+        log_returns.push_back(log_daily_return(data, j));
+    }
+
+    double sum = 0.0;
+    for (double value : log_returns) {
+        sum += value;
+    }
+
+    const double mean = sum / log_returns.size();
+
+    double squared_difference_sum = 0.0;
+    for (double value : log_returns) {
+        const double difference = value - mean;
+        squared_difference_sum += difference * difference;
+    }
+
+    return std::sqrt(
+        squared_difference_sum / (log_returns.size() - 1)
+    );
+}
+
+
+
+std::vector<Regime> compute_dynamic_threshold_regimes(
     const std::vector<StockRecord>& data,
     std::size_t lookback,
-    double threshold
+    std::size_t volatility_window,
+    double multiplier
 ) {
-    if (lookback == 0) {
-        throw std::invalid_argument("Regime lookback must be positive.");
-    }
-    if (!std::isfinite(threshold) || threshold < 0.0) {
-        throw std::invalid_argument("Threshold must be finite and non-negative.");
-    }
-
     std::vector<Regime> regimes(data.size(), Regime::Unavailable);
 
+    if (lookback == 0 ||
+        volatility_window < 2 ||
+        !std::isfinite(multiplier) ||
+        multiplier < 0.0) {
+        throw std::invalid_argument(
+            "Invalid lookback, volatility window, or multiplier."
+        );
+    }
+
     for (std::size_t i = lookback; i < data.size(); ++i) {
+        // The volatility estimate ends before the 20-day period begins.
+        const std::size_t volatility_index = i - lookback;
+
+        const double daily_volatility =
+            rolling_daily_volatility(
+                data,
+                volatility_index,
+                volatility_window
+            );
+
+        if (!std::isfinite(daily_volatility) ||
+            daily_volatility <= 0.0) {
+            continue;
+        }
+
+        const double threshold =
+            multiplier *
+            daily_volatility *
+            std::sqrt(static_cast<double>(lookback));
+
         const double past_close = data[i - lookback].close;
         const double current_close = data[i].close;
-        const double period_return =
-            (current_close - past_close) / past_close;
 
-        if (period_return > threshold) {
+        if (past_close <= 0.0 || current_close <= 0.0) {
+            continue;
+        }
+
+        const double log_return =
+            std::log(current_close / past_close);
+
+        if (log_return > threshold) {
             regimes[i] = Regime::Bull;
-        } else if (period_return < -threshold) {
+        } else if (log_return < -threshold) {
             regimes[i] = Regime::Bear;
         } else {
             regimes[i] = Regime::Neutral;
@@ -234,7 +310,8 @@ std::vector<Regime> compute_threshold_regimes(
     return regimes;
 }
 
-TransitionModel fit_transition_model(
+
+TransitionModel fit_transition_model( //Construct a probability table from the training data (first 70%)
     const std::vector<Regime>& regimes,
     std::size_t train_end
 ) {
@@ -287,7 +364,7 @@ TransitionModel fit_transition_model(
 int predict_next_state(const TransitionModel& model, int current_state) {
     if (current_state < 0 || current_state >= 3) {
         return model.fallback_state;
-    }
+    } //Given today's state, find which state is most likely to be tomorrow. bear neatral and bull
 
     std::size_t row_total = 0;
     for (std::size_t count : model.counts[current_state]) {
@@ -317,7 +394,7 @@ void print_transition_matrix(const TransitionModel& model) {
     for (int state = 0; state < 3; ++state) {
         std::cout << std::setw(10)
                   << regime_name(static_cast<Regime>(state));
-    }
+    } //printing model.counts and model.probabilities by std::setw(10) (in wide columns)
     std::cout << '\n';
 
     for (int from = 0; from < 3; ++from) {
@@ -353,8 +430,9 @@ int main() {
     const std::string path =
         R"(C:\Users\user\python\sample_stock.csv)";
     constexpr std::size_t lookback = 20;
-    constexpr double threshold = 0.05;
+    constexpr std::size_t volatility_window = 60;
     constexpr std::size_t moving_average_window = 5;
+    constexpr double volatility_multiplier = 1.0;
 
     try {
         const auto load_start = std::chrono::steady_clock::now();
@@ -376,19 +454,24 @@ int main() {
         const std::vector<double> averages =
             moving_average(data, moving_average_window);
         const auto average_end = std::chrono::steady_clock::now();
-
-        const auto regime_start = std::chrono::steady_clock::now();
-        const std::vector<Regime> regimes =
-            compute_threshold_regimes(data, lookback, threshold);
-        const auto regime_end = std::chrono::steady_clock::now();
+        
 
         const std::size_t train_end = data.size() * 70 / 100;
-        if (train_end < 2 || train_end >= data.size()) {
+        if (train_end <= lookback || train_end >= data.size()) {
             throw std::runtime_error(
                 "Not enough data for a 70/30 chronological split."
             );
-        }
+        } //Use steady_clock::now() to record the time before and after each function and read the data.
 
+        const auto regime_start = std::chrono::steady_clock::now();
+        const std::vector<Regime> regimes =
+            compute_dynamic_threshold_regimes(
+                data,
+                lookback,
+                volatility_window,
+                volatility_multiplier
+            );
+        const auto regime_end = std::chrono::steady_clock::now();
         const TransitionModel model =
             fit_transition_model(regimes, train_end);
 
@@ -457,7 +540,6 @@ int main() {
         std::cout << "\n=== Summary ===\n"
                   << "Rows loaded: " << data.size() << '\n'
                   << "Lookback: " << lookback << " observations\n"
-                  << "Threshold: " << threshold * 100.0 << "%\n"
                   << "Close-price sum: " << std::setprecision(2)
                   << close_sum << '\n'
                   << "Load time: " << elapsed_us(load_start, load_end)
@@ -473,6 +555,11 @@ int main() {
                   << "Regime calculation time: "
                   << elapsed_us(regime_start, regime_end)
                   << " microseconds\n";
+        std::cout << "Volatility window: "
+                  << volatility_window 
+                  << " observations\n"
+                  << "Volatility multiplier: "
+                  << volatility_multiplier << '\n';
 
         if (!returns.empty()) {
             std::cout << "\nFirst five daily returns: ";
